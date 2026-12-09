@@ -8,8 +8,8 @@ jobs:
   build:
     runs-on: windows-latest
     env:
-      DECKCRAFT_TRIAL: 0.20.0-ribbon.8
-      TRIAL_TAG: deckcraft-ribbon-trial-8
+      DECKCRAFT_TRIAL: 0.20.0-ribbon.9
+      TRIAL_TAG: deckcraft-ribbon-trial-9
     steps:
       - uses: actions/checkout@v4
       - name: Fetch craft-libs at the pinned revision and apply the ribbon patch
@@ -73,4 +73,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$TRIAL_TAG" "dist/DeckCraft-$DECKCRAFT_TRIAL-windows-x64.zip" --target "$GITHUB_SHA" --prerelease --title "DeckCraft $DECKCRAFT_TRIAL trial" --notes "Windows x64 trial, built on upstream storytold/deckcraft main (680f2bb) with the one-line ribbon, Fluent colours with a PowerPoint orange accent, Microsoft Fluent icons and a statically linked C runtime (no VC++ redistributable needed). New in trial 8: only Arabic and English in the proofing and date language lists (interface stays English), new app icon in the exe (the document icon is embedded but needs an installer to show on files). Compiles on CI (Linux). In trial 7: font and size boxes aligned, View tab Ruler, Gridlines and Guides as icon toggles (on top of trial 6: icon thumbnails for Transitions and Animations, lower edit lines, rounded selected buttons, orange File tab, roomier File menu). Contextual Shape, Table and Picture tabs and Animations Move Earlier/Later are not yet matched to PowerPoint. Checked on Linux CI screenshots only; please test on Windows. Source commit: $GITHUB_SHA. Unsigned custom build; extract the ZIP and run deckcraft.exe."
+          gh release create "$TRIAL_TAG" "dist/DeckCraft-$DECKCRAFT_TRIAL-windows-x64.zip" --target "$GITHUB_SHA" --prerelease --title "DeckCraft $DECKCRAFT_TRIAL trial" --notes "Windows x64 trial, built on upstream storytold/deckcraft main (680f2bb) with the one-line ribbon, Fluent colours with a PowerPoint orange accent, Microsoft Fluent icons and a statically linked C runtime (no VC++ redistributable needed). New in trial 9: the app icon is larger and clearer (empty margin trimmed, and each icon size from 16 to 256 is drawn from the full-size artwork, not shrunk from one size). Artwork unchanged. In trial 8: only Arabic and English in the proofing and date language lists (interface stays English). In trial 7: font and size boxes aligned, View tab Ruler, Gridlines and Guides as icon toggles (on top of trial 6: icon thumbnails for Transitions and Animations, lower edit lines, rounded selected buttons, orange File tab, roomier File menu). Contextual Shape, Table and Picture tabs and Animations Move Earlier/Later are not yet matched to PowerPoint. Checked on Linux CI screenshots only; please test on Windows. Source commit: $GITHUB_SHA. Unsigned custom build; extract the ZIP and run deckcraft.exe."
