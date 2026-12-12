@@ -1,0 +1,69 @@
+name: جلب التحديث وبناء exe
+# One button: bring the upstream update into the work branch, then start the Windows build.
+# Clean merge  -> it commits the merge, pushes it, and starts the build.
+# Conflict     -> nothing is built; the conflicting files are listed in the run summary.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+env:
+  WORK_BRANCH: wip-ribbon-1
+  UPSTREAM_REPO: storytold/deckcraft
+  UPSTREAM_BRANCH: main
+  BUILD_WORKFLOW: build-windows.yml
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.WORK_BRANCH }}
+          fetch-depth: 0
+      - name: Bring in the upstream update
+        id: sync
+        run: |
+          set -u
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
+          git fetch --no-tags upstream "+refs/heads/${UPSTREAM_BRANCH}:refs/remotes/upstream/${UPSTREAM_BRANCH}"
+          UPSTREAM_SHA=$(git rev-parse "upstream/${UPSTREAM_BRANCH}")
+          echo "upstream_sha=${UPSTREAM_SHA}" >> "$GITHUB_OUTPUT"
+          if git merge-base --is-ancestor "upstream/${UPSTREAM_BRANCH}" HEAD; then
+            echo "state=current" >> "$GITHUB_OUTPUT"
+            echo "Nothing new upstream. Building ${WORK_BRANCH} as it is." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if git merge --no-edit -m "Sync upstream ${UPSTREAM_REPO}@${UPSTREAM_SHA:0:7}" "upstream/${UPSTREAM_BRANCH}"; then
+            echo "state=merged" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Update merged cleanly"
+              echo ""
+              echo "Upstream: ${UPSTREAM_REPO}@${UPSTREAM_SHA:0:7}"
+              echo "Building now."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            FILES=$(git diff --name-only --diff-filter=U)
+            git merge --abort || true
+            echo "state=conflict" >> "$GITHUB_OUTPUT"
+            {
+              echo "### التحديث ما دخلش: تصادم"
+              echo ""
+              echo "Nothing was built. These files need a person:"
+              echo ""
+              echo '```'
+              echo "$FILES"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Upstream merge conflicts in: $(echo "$FILES" | tr '\n' ' ')"
+            exit 1
+          fi
+      - name: Push the merged branch
+        if: steps.sync.outputs.state == 'merged'
+        run: git push origin "HEAD:${WORK_BRANCH}"
+      - name: Start the Windows build
+        if: steps.sync.outputs.state == 'merged' || steps.sync.outputs.state == 'current'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run "${BUILD_WORKFLOW}" --ref "${WORK_BRANCH}"
