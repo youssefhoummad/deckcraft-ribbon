@@ -1294,7 +1294,7 @@ fn chart_to(c: &dm_chart::Chart) -> cd_chart::Chart {
         legend_entries: c
             .legend_entries
             .iter()
-            .map(|e| cd_chart::LegendEntry { idx: e.idx, size: e.size, bold: e.bold, color: e.color.as_ref().map(color_ref_to) })
+            .map(|e| cd_chart::LegendEntry { idx: e.idx, deleted: false, size: e.size, bold: e.bold, color: e.color.as_ref().map(color_ref_to) })
             .collect(),
         text_size: c.text_size,
         title_size: c.title_size,
