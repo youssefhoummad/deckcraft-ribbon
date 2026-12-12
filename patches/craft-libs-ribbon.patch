@@ -1,5 +1,5 @@
 diff --git a/crates/menu/src/ribbon.rs b/crates/menu/src/ribbon.rs
-index 0dc77e840..4c2a6434f 100644
+index c769c926f..d71125b72 100644
 --- a/crates/menu/src/ribbon.rs
 +++ b/crates/menu/src/ribbon.rs
 @@ -150,6 +150,7 @@ impl<'a, T: Clone + Eq + Hash + Send + Sync + Debug + 'static> Ribbon<'a, T> {
@@ -142,18 +142,44 @@ index 0dc77e840..4c2a6434f 100644
              let start = cx.style::<Region>().map_or(0.0, |style| style.start);
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
              let _ = Region::slide(lead)
-@@ -374,11 +442,54 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
-                                 launcher: launcher.clone(),
-                                 chevron,
-                                 owner,
+@@ -356,15 +424,72 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+                     // show the overflow, so its bar takes no room: a row that overflows stands as high as one that fits.
+                     let owner = row_id(base, key);
+                     let scroll = Scroll::horizontal().overlay();
+-                    let row = Row::new().id(owner).scroll(scroll).fill_width().least_height(least + title_line).show(ui, |ui, _| {
+-                        // The groups start a regular pad in from the row's start edge, as the old ribbon's did.
+-                        craft_ui::layout::place_in_flow(ui, Vec2::new(start, 0.0));
+-                        let mut row =
+-                            RibbonRow { ui, base, groups: Vec::new(), title_line, launcher_side, icons, launcher: launcher.clone(), chevron, owner };
+-                        body(&mut row, key);
+-                        row.groups
+-                    });
+-                    chevrons(ui, row.output.id, row.output.rect, &row.inner.unwrap_or_default(), chevron);
++                    let row = Row::new()
++                        .id(owner)
++                        .scroll(scroll)
++                        .fill_width()
++                        .least_height(least + title_line)
++                        .show(ui, |ui, _| {
++                            // The groups start a regular pad in from the row's start edge, as the old ribbon's did.
++                            craft_ui::layout::place_in_flow(ui, Vec2::new(start, 0.0));
++                            let mut row = RibbonRow {
++                                ui,
++                                base,
++                                groups: Vec::new(),
++                                title_line,
++                                launcher_side,
++                                icons,
++                                launcher: launcher.clone(),
++                                chevron,
++                                owner,
 +                                over: Vec::new(),
 +                                spilled: false,
 +                                hidden_seen: false,
 +                                seen: 0,
 +                                popup: None,
-                             };
-                             body(&mut row, key);
--                            row.groups
++                            };
++                            body(&mut row, key);
 +                            // How many groups the row has, so the last one knows no "..." button follows it.
 +                            {
 +                                let ctx = row.ui.ctx().clone();
@@ -189,8 +215,7 @@ index 0dc77e840..4c2a6434f 100644
 +                                });
 +                            }
 +                            groups
-                         });
--                    chevrons(ui, row.output.id, row.output.rect, &row.inner.unwrap_or_default(), chevron);
++                        });
 +                    // A one-line row folds what does not fit into its "..." button instead of scrolling, so it has no
 +                    // edge chevrons; a measured group can leave a phantom rect past the edge that would show one.
 +                    if !simple {
@@ -199,7 +224,7 @@ index 0dc77e840..4c2a6434f 100644
                  })
                  .inner;
          })
-@@ -431,7 +542,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
+@@ -417,7 +542,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
      match control {
          // A control's menu hangs from its middle, over the control.
          Some((element, rect)) => Some(RibbonMenuRequest { command: element.command.clone(), at: rect.center() }),
@@ -222,7 +247,7 @@ index 0dc77e840..4c2a6434f 100644
      }
  }
  
-@@ -448,6 +573,12 @@ impl<T> RibbonTab<T> {
+@@ -434,6 +573,12 @@ impl<T> RibbonTab<T> {
          RibbonTab { key, label: label.into(), role: TabRole::Standard }
      }
  
@@ -235,7 +260,7 @@ index 0dc77e840..4c2a6434f 100644
      /// Makes the tab a contextual one: it shows only while its context is on.
      pub fn contextual(mut self) -> Self {
          self.role = TabRole::Contextual;
-@@ -474,6 +605,16 @@ pub struct RibbonRow<'a> {
+@@ -460,6 +605,16 @@ pub struct RibbonRow<'a> {
      chevron: f32,
      /// The scrolling body the groups stand in: its content's extent says whether groups run past an edge.
      owner: Id,
@@ -753,7 +778,7 @@ index 62f2debcc..8d7ab6e5e 100644
 +    ctx.memory_mut(|m| m.data.insert_temp(key, old));
 +}
 diff --git a/crates/ui-canvas/src/canvas/scrollbars/mod.rs b/crates/ui-canvas/src/canvas/scrollbars/mod.rs
-index 61dc6fa6c..91557942a 100644
+index b1c77548d..9844a1515 100644
 --- a/crates/ui-canvas/src/canvas/scrollbars/mod.rs
 +++ b/crates/ui-canvas/src/canvas/scrollbars/mod.rs
 @@ -60,7 +60,7 @@ const TIP: &str = "tip";
@@ -764,7 +789,7 @@ index 61dc6fa6c..91557942a 100644
 +    (10.0, margin)
  }
  
- /// Whether `part` is one of the bars' own parts (a track, its thumb or arrows, or the corner).
+ /// The thumb part that `PartsCx::scroll` declares for the bar `bar`.
 diff --git a/crates/ui-contract/src/contract/label/step.rs b/crates/ui-contract/src/contract/label/step.rs
 index 4c926618d..86b61c8a2 100644
 --- a/crates/ui-contract/src/contract/label/step.rs
@@ -828,7 +853,7 @@ index 29882ff93..1b565316d 100644
  pub(crate) mod container_open;
  mod dismissal;
 diff --git a/crates/ui-contract/src/contract/overlay/host.rs b/crates/ui-contract/src/contract/overlay/host.rs
-index 7e467d94e..f6433f7f1 100644
+index 7c4a32ed9..ec4a094dc 100644
 --- a/crates/ui-contract/src/contract/overlay/host.rs
 +++ b/crates/ui-contract/src/contract/overlay/host.rs
 @@ -224,6 +224,9 @@ pub(crate) fn host(ctx: &Context, layer: &Layer<'_>, body: &mut dyn FnMut(&mut U
@@ -841,9 +866,9 @@ index 7e467d94e..f6433f7f1 100644
      overlay::begin_layer(ctx, layer.id, tier, layer.exiting, placed.side);
      let shown = areas::show_layer(ctx, &spec, |ui| {
          if let Some(region) = layer.region {
-@@ -312,6 +315,9 @@ fn host_in_popup(ctx: &Context, layer: &Layer<'_>, popup: PopupRoom, body: &mut
-     // around the opener would show no window, so egui closes it, and its input never reaches the body.
-     crate::runtime::replay::block(ctx);
+@@ -309,6 +312,9 @@ pub(crate) fn host(ctx: &Context, layer: &Layer<'_>, body: &mut dyn FnMut(&mut U
+ /// A popup that takes keys (a menu, a flyout) takes the OS focus; a tooltip takes none and lets the pointer through.
+ fn host_in_popup(ctx: &Context, layer: &Layer<'_>, popup: PopupRoom, body: &mut dyn FnMut(&mut Ui)) -> LayerOut {
      let appears = overlay::note_appeared(ctx, layer.id, layer.exiting);
 +    if layer.overlay.rank == Rank::Popup && appears && !layer.exiting {
 +        overlay::close_sibling_popups(ctx, layer.id);
@@ -852,10 +877,10 @@ index 7e467d94e..f6433f7f1 100644
      let opened = opened_overlay(ctx, layer.overlay, memory.opening);
      if let Some((_, opening)) = &opened {
 diff --git a/crates/ui-contract/src/layout/body.rs b/crates/ui-contract/src/layout/body.rs
-index cf447db86..f278a7026 100644
+index 43bd54073..300fb2b3e 100644
 --- a/crates/ui-contract/src/layout/body.rs
 +++ b/crates/ui-contract/src/layout/body.rs
-@@ -2071,6 +2071,9 @@ pub(crate) fn run_body_measured<R>(
+@@ -2059,6 +2059,9 @@ pub(crate) fn run_body_measured<R>(
      mut body: impl FnMut(&mut Ui) -> R,
  ) -> (R, Option<f32>) {
      let BodyLine { shared, least } = line;
@@ -865,7 +890,7 @@ index cf447db86..f278a7026 100644
      let rtl = env.direction.is_rtl();
      let ctx = ui.ctx().clone();
      let sizing = measure::active(&ctx);
-@@ -2101,6 +2104,16 @@ pub(crate) fn run_body_measured<R>(
+@@ -2089,6 +2092,16 @@ pub(crate) fn run_body_measured<R>(
      }
  }
  
@@ -883,10 +908,10 @@ index cf447db86..f278a7026 100644
  #[derive(Clone, Copy)]
  struct RowIn {
 diff --git a/crates/ui-contract/src/layout/mod.rs b/crates/ui-contract/src/layout/mod.rs
-index 01aa87663..6724930af 100644
+index f9efd4bfe..f96b5ff60 100644
 --- a/crates/ui-contract/src/layout/mod.rs
 +++ b/crates/ui-contract/src/layout/mod.rs
-@@ -8,7 +8,7 @@ mod label;
+@@ -7,7 +7,7 @@ mod label;
  mod slot;
  
  pub use arrange::{Placed, arrange};
@@ -896,7 +921,7 @@ index 01aa87663..6724930af 100644
  #[doc(hidden)]
  pub use column_group::ambient_width;
 diff --git a/crates/ui-contract/src/runtime/env.rs b/crates/ui-contract/src/runtime/env.rs
-index 149d6daac..c242104c5 100644
+index caa9685b9..6a6221b55 100644
 --- a/crates/ui-contract/src/runtime/env.rs
 +++ b/crates/ui-contract/src/runtime/env.rs
 @@ -490,6 +490,7 @@ impl Scoped {
@@ -1160,10 +1185,10 @@ index 9a52166f6..1e1493d35 100644
  pub mod layout_memory;
  pub(crate) mod lazy;
 diff --git a/crates/ui-contract/src/runtime/overlay.rs b/crates/ui-contract/src/runtime/overlay.rs
-index ea4c6c871..86fcc22d7 100644
+index d91810b79..8eb5f11ab 100644
 --- a/crates/ui-contract/src/runtime/overlay.rs
 +++ b/crates/ui-contract/src/runtime/overlay.rs
-@@ -420,6 +420,46 @@ pub(crate) fn close_popups_under_modal(ctx: &Context, modal: Id) {
+@@ -416,6 +416,46 @@ pub(crate) fn close_popups_under_modal(ctx: &Context, modal: Id) {
      close_popups_except(ctx, &[modal], true);
  }
  
@@ -1211,7 +1236,7 @@ index ea4c6c871..86fcc22d7 100644
      if !crate::runtime::measure::effect(ctx, "overlay::close_popups") {
          return;
 diff --git a/crates/ui-contract/src/style/paint.rs b/crates/ui-contract/src/style/paint.rs
-index 2f20404b0..ee1b05471 100644
+index 213b7234f..1d3179249 100644
 --- a/crates/ui-contract/src/style/paint.rs
 +++ b/crates/ui-contract/src/style/paint.rs
 @@ -234,7 +234,7 @@ pub(crate) fn scroll_bar_look_of(tokens: &UiTokens, kind: ScrollBarKind) -> Scro
@@ -1224,10 +1249,10 @@ index 2f20404b0..ee1b05471 100644
      let (track, rest) = match kind {
          ScrollBarKind::Floating => (Stateful::new(clear).off(craft_theme::States::new(clear, hover, hover, clear)), thin),
 diff --git a/crates/ui-widgets/src/buttons/button.rs b/crates/ui-widgets/src/buttons/button.rs
-index e4c6346f4..4903b910b 100644
+index 19f7fd0fa..c104a69d7 100644
 --- a/crates/ui-widgets/src/buttons/button.rs
 +++ b/crates/ui-widgets/src/buttons/button.rs
-@@ -378,7 +378,7 @@ impl Component for Button<'_> {
+@@ -358,7 +358,7 @@ impl Component for Button<'_> {
          if cx.env::<super::ControlPlace>() == super::ControlPlace::SideMenu && key.arrangement == Arrangement::Inline {
              let pad = &cx.tokens.space.pad;
              style.text.role = TypeRole::BodyLarge;
@@ -1346,7 +1371,7 @@ index 53937883c..22b0aa16d 100644
          width / self.0
      }
 diff --git a/crates/ui-widgets/src/tabs/tab.rs b/crates/ui-widgets/src/tabs/tab.rs
-index 0f9698483..b95d510d3 100644
+index 49fd42dd0..52ac74a33 100644
 --- a/crates/ui-widgets/src/tabs/tab.rs
 +++ b/crates/ui-widgets/src/tabs/tab.rs
 @@ -37,6 +37,8 @@ pub enum TabRole {
@@ -1367,7 +1392,7 @@ index 0f9698483..b95d510d3 100644
  }
  
  /// The look of a tab.
-@@ -162,6 +166,8 @@ struct Pill {
+@@ -161,6 +165,8 @@ struct Pill {
      fill: Stateful<StyleColor>,
      radius: egui::CornerRadius,
      height: f32,
@@ -1376,7 +1401,7 @@ index 0f9698483..b95d510d3 100644
  }
  
  /// `text` as a run of the label: in the role's semibold face where the look sets the label strong.
-@@ -348,7 +354,7 @@ impl<'a> Tab<'a> {
+@@ -347,7 +353,7 @@ impl<'a> Tab<'a> {
          let label_width = label_natural.min((band.width() - marks - detail_gap - detail_natural).max(0.0));
          let detail_width = detail_natural.min((band.width() - marks - label_width - detail_gap).max(0.0));
          let line = |rect: Rect, height: f32| {
@@ -1385,10 +1410,10 @@ index 0f9698483..b95d510d3 100644
              Rect::from_x_y_ranges(rect.x_range(), top..=top + height)
          };
          let (label, rest) = flow.take_start(label_width);
-@@ -440,7 +446,11 @@ impl Component for Tab<'_> {
+@@ -432,7 +438,11 @@ impl Component for Tab<'_> {
+         };
          let panel = colors.surface.panel;
          let hover = c(colors.state.hover);
-         let shrinking = key.kind.shrinks_in(cx.env::<super::DocumentTabLook>());
 -        let fill = if ribbon {
 +        let file_tab = ribbon && key.role == TabRole::File;
 +        let fill = if file_tab {
@@ -1398,7 +1423,7 @@ index 0f9698483..b95d510d3 100644
              Stateful::new(c(clear)).off(States::new(c(clear), hover, c(clear), c(clear))).on(States::new(c(clear), c(clear), c(clear), c(clear)))
          } else if text_only {
              Stateful::new(c(clear))
-@@ -464,10 +474,18 @@ impl Component for Tab<'_> {
+@@ -451,15 +461,25 @@ impl Component for Tab<'_> {
                      .on(States::new(control, control, control, control)),
                  radius: UiTokens::corner(tokens.shape.radius.control),
                  height: size.control.sm,
@@ -1411,14 +1436,13 @@ index 0f9698483..b95d510d3 100644
 +            pill
 +        };
          let fill = if pill.is_some() { Stateful::new(c(clear)) } else { fill };
--        let surface = if ribbon {
+-        let surface = if ribbon { SurfaceLook::new(fill).radius(UiTokens::corner(tokens.shape.radius.sm)) } else { SurfaceLook::new(fill) };
 +        let surface = if file_tab {
 +            SurfaceLook::new(fill).radius(UiTokens::corner(tokens.shape.radius.control))
 +        } else if ribbon {
-             SurfaceLook::new(fill).radius(UiTokens::corner(tokens.shape.radius.sm))
-         } else if shrinking {
-             // Rounded at the top only: the tab stands on the bar under it.
-@@ -481,6 +499,7 @@ impl Component for Tab<'_> {
++            SurfaceLook::new(fill).radius(UiTokens::corner(tokens.shape.radius.sm))
+         let disabled = c(colors.text.disabled);
+         let ink = |off: Rgba, on: Rgba| {
              Stateful::new(c(off)).off(States::new(c(off), c(off), c(off), disabled)).on(States::new(c(on), c(on), c(on), disabled))
          };
          let label_ink = match (ribbon, key.role) {
@@ -1426,7 +1450,7 @@ index 0f9698483..b95d510d3 100644
              (true, TabRole::Contextual) => ink(colors.accent.text, colors.accent.text),
              // A ribbon look may rest its tabs in the normal text colour (`RibbonLook::tabs`).
              (true, _) if cx.env::<crate::buttons::RibbonLook>().tab_ink => ink(colors.text.normal, colors.accent.text),
-@@ -499,6 +518,7 @@ impl Component for Tab<'_> {
+@@ -478,6 +498,7 @@ impl Component for Tab<'_> {
              indicator: stroke.thick,
              text_only,
              middle: ribbon,
@@ -1434,7 +1458,7 @@ index 0f9698483..b95d510d3 100644
          };
          let marker = MarkerStyle::of(cx);
          TabStyle {
-@@ -642,7 +662,11 @@ impl Component for Tab<'_> {
+@@ -621,7 +642,11 @@ impl Component for Tab<'_> {
              draw.edge_rule(RuleKind::Divider, rect, RectSide::end(cx.flow.is_rtl()));
          }
          if let Some(pill) = &style.pill {
