@@ -1371,7 +1371,7 @@ index 53937883c..22b0aa16d 100644
          width / self.0
      }
 diff --git a/crates/ui-widgets/src/tabs/tab.rs b/crates/ui-widgets/src/tabs/tab.rs
-index 49fd42dd0..52ac74a33 100644
+index 49fd42dd0..445ed0aae 100644
 --- a/crates/ui-widgets/src/tabs/tab.rs
 +++ b/crates/ui-widgets/src/tabs/tab.rs
 @@ -37,6 +37,8 @@ pub enum TabRole {
@@ -1423,7 +1423,7 @@ index 49fd42dd0..52ac74a33 100644
              Stateful::new(c(clear)).off(States::new(c(clear), hover, c(clear), c(clear))).on(States::new(c(clear), c(clear), c(clear), c(clear)))
          } else if text_only {
              Stateful::new(c(clear))
-@@ -451,15 +461,25 @@ impl Component for Tab<'_> {
+@@ -451,15 +461,28 @@ impl Component for Tab<'_> {
                      .on(States::new(control, control, control, control)),
                  radius: UiTokens::corner(tokens.shape.radius.control),
                  height: size.control.sm,
@@ -1441,6 +1441,9 @@ index 49fd42dd0..52ac74a33 100644
 +            SurfaceLook::new(fill).radius(UiTokens::corner(tokens.shape.radius.control))
 +        } else if ribbon {
 +            SurfaceLook::new(fill).radius(UiTokens::corner(tokens.shape.radius.sm))
++        } else {
++            SurfaceLook::new(fill)
++        };
          let disabled = c(colors.text.disabled);
          let ink = |off: Rgba, on: Rgba| {
              Stateful::new(c(off)).off(States::new(c(off), c(off), c(off), disabled)).on(States::new(c(on), c(on), c(on), disabled))
@@ -1450,7 +1453,7 @@ index 49fd42dd0..52ac74a33 100644
              (true, TabRole::Contextual) => ink(colors.accent.text, colors.accent.text),
              // A ribbon look may rest its tabs in the normal text colour (`RibbonLook::tabs`).
              (true, _) if cx.env::<crate::buttons::RibbonLook>().tab_ink => ink(colors.text.normal, colors.accent.text),
-@@ -478,6 +498,7 @@ impl Component for Tab<'_> {
+@@ -478,6 +501,7 @@ impl Component for Tab<'_> {
              indicator: stroke.thick,
              text_only,
              middle: ribbon,
@@ -1458,7 +1461,7 @@ index 49fd42dd0..52ac74a33 100644
          };
          let marker = MarkerStyle::of(cx);
          TabStyle {
-@@ -621,7 +642,11 @@ impl Component for Tab<'_> {
+@@ -621,7 +645,11 @@ impl Component for Tab<'_> {
              draw.edge_rule(RuleKind::Divider, rect, RectSide::end(cx.flow.is_rtl()));
          }
          if let Some(pill) = &style.pill {
