@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use craft::quit::{CloseAnswer, CloseGuard, CloseScope, GuardStep};
-use craft::ui::dialog::{DialogHost, DialogId, HostedUnsavedChangesDialog, StackDialog, UnsavedChangesDialog};
+use craft::ui::dialog::{DialogHost, DialogId, StackDialog, UnsavedChangesDialog};
 use craft::ui::runtime::windows::{WindowAction, WindowHost};
 use deckcraft_model::Presentation;
 use egui::{Context, ViewportId};
@@ -21,12 +21,12 @@ pub(crate) fn open(app: &mut SlideApp, ctx: &Context, host: &mut DialogHost, sco
     };
     app.start_closing(scope, uids);
     pump(app, ctx, host);
-    Ok(host.get::<HostedUnsavedChangesDialog>().map(StackDialog::id))
+    Ok(host.get::<UnsavedChangesDialog>().map(StackDialog::id))
 }
 
 /// Advances closing from consumed dialog answers and terminal save completions.
 pub(crate) fn pump(app: &mut SlideApp, ctx: &Context, host: &mut DialogHost) {
-    let answer = host.take::<HostedUnsavedChangesDialog>();
+    let answer = host.take::<UnsavedChangesDialog>();
     let Some(mut closing) = app.dialogs.closing.take() else { return };
     if closing.asked && closing.guard.is_finished() {
         app.dialogs.closing = Some(closing);
@@ -94,7 +94,7 @@ pub(crate) fn pump(app: &mut SlideApp, ctx: &Context, host: &mut DialogHost) {
                 if let Some(reason) = closing.reason.take() {
                     prompt = prompt.reason(reason);
                 }
-                host.open(HostedUnsavedChangesDialog::new(prompt));
+                host.open(prompt);
                 closing.asked = true;
                 break;
             }
@@ -264,10 +264,10 @@ mod tests {
         dialogs.with(|host| match answer {
             Some(answer) => {
                 let id = host.stack().top().expect("a prompt is open");
-                host.get_dyn_mut(id).and_then(|dialog| dialog.downcast_mut::<HostedUnsavedChangesDialog>()).expect("the prompt").set_answer(answer);
-                assert!(host.confirm::<HostedUnsavedChangesDialog>(&h.ctx));
+                host.get_dyn_mut(id).and_then(|dialog| dialog.downcast_mut::<UnsavedChangesDialog>()).expect("the prompt").set_answer(answer);
+                assert!(host.confirm::<UnsavedChangesDialog>(&h.ctx));
             }
-            None => assert!(host.cancel::<HostedUnsavedChangesDialog>(&h.ctx)),
+            None => assert!(host.cancel::<UnsavedChangesDialog>(&h.ctx)),
         });
     }
 

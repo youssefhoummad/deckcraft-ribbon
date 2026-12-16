@@ -289,7 +289,7 @@ pub fn root_env() -> craft::ui::runtime::env::RootEnv {
     let mut theme = (*FLUENT_THEME).clone();
     theme.mode_seeds.light.accent = Some(craft::theme::Rgba::rgb(0xD2, 0x47, 0x26));
     theme.mode_seeds.dark.accent = Some(craft::theme::Rgba::rgb(0xFF, 0x8A, 0x5C));
-    root.library_theme(std::sync::Arc::new(theme))
+    root.library_theme(theme)
 }
 
 /// The Fluent (Windows 11, WinUI 3) palette: the suite's default theme with the one-line ribbon's light and dark colours
