@@ -286,7 +286,7 @@ pub fn root_env() -> craft::ui::runtime::env::RootEnv {
     root.values.set(craft::ui::menu::ValueMark::Fill);
     // The accent seeds ride on the theme itself now: the same PowerPoint orange in each mode, #D24726 light and
     // #FF8A5C dark.
-    let mut theme = (*FLUENT_THEME).clone();
+    let mut theme: craft::theme::ThemeDef = (*FLUENT_THEME).as_ref().clone();
     theme.mode_seeds.light.accent = Some(craft::theme::Rgba::rgb(0xD2, 0x47, 0x26));
     theme.mode_seeds.dark.accent = Some(craft::theme::Rgba::rgb(0xFF, 0x8A, 0x5C));
     root.library_theme(theme)
