@@ -79,7 +79,12 @@ fn clipboard(app: &mut SlideApp, ui: &mut Ui) {
         .icon_only()
         .show(ui);
     if let Some(command) = output.chosen {
-        let _ = app.run(command, json!({}));
+        if matches!(command, "edit.paste" | "edit.pasteText") {
+            // Through the fired-command pipeline, which reads the system clipboard.
+            commands::fire(ui.ctx(), command, commands::FireSource::Menu);
+        } else {
+            let _ = app.run(command, json!({}));
+        }
     }
     let armed = app.session.painter.is_some();
     let tooltip = Env::of(ui).view().resolve(&Word::plain(tl!("Format Painter (double-click to keep it on)")).into());
@@ -87,11 +92,14 @@ fn clipboard(app: &mut SlideApp, ui: &mut Ui) {
     IconButton::command(Icon::DeleteSlide.id(), "edit.delete").label(Word::plain(tl!("Delete"))).show(ui);
 }
 
+/// The height the New Slide menu's actions take under its layout gallery.
+const NEW_SLIDE_ACTIONS_HEIGHT: f32 = 160.0;
+
 fn slides(app: &mut SlideApp, ui: &mut Ui) {
     SplitButton::<()>::command(
         "slide.new",
         SplitMenu::Body(Box::new(|ui, cx| {
-            layout_gallery(app, ui, cx, "slide.new");
+            layout_gallery(app, ui, cx, "slide.new", NEW_SLIDE_ACTIONS_HEIGHT);
             Divider::horizontal().show(ui);
             MenuItem::command("slide.duplicate").label(Word::plain(tl!("Duplicate Selected Slides"))).show(ui);
             if MenuItem::new(Word::plain(tl!("Slides from Outline…"))).show(ui).ran {
@@ -122,7 +130,7 @@ fn slides(app: &mut SlideApp, ui: &mut Ui) {
         .popup_mark(PopupMark::Menu)
         .enabled(commands::resolve(ui.ctx(), "slide.layout").enabled)
         .show(ui);
-    Menu::new(Word::plain(tl!("Layout"))).opened_by(&layout.response, Trigger::Click).show(ui, |ui, cx| layout_gallery(app, ui, cx, "slide.layout"));
+    Menu::new(Word::plain(tl!("Layout"))).opened_by(&layout.response, Trigger::Click).show(ui, |ui, cx| layout_gallery(app, ui, cx, "slide.layout", 0.0));
     ToggleButton::command(CommandRef::new("slide.hide")).label(Word::plain(tl!("Hide Slide"))).icon(Icon::HideSlide.id()).icon_only().show(ui);
     more_menu(ui, "Slides", |ui| {
         MenuItem::command("slide.reset").label(Word::plain(tl!("Reset"))).show(ui);
